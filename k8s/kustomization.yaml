@@ -5,5 +5,5 @@ resources:
   - workloads.yaml
 images:
   - name: fleetops
-    newName: fleetops
-    newTag: dev
+    newName: ghcr.io/syedibad52/fleetops-devops
+    newTag: '888ef9f6674ef3f810bd12aa894f92b2156b1e85'
