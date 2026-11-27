@@ -6,4 +6,4 @@ resources:
 images:
   - name: fleetops
     newName: ghcr.io/syedibad52/fleetops-devops
-    newTag: '92c20916ce4d387544d84e88ee697d679951ae5c'
+    newTag: '9c906990629be158a2f9e170385bd2cf4cb354ce'
