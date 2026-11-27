@@ -1,0 +1,71 @@
+name: FleetOps CI-CD
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['k8s/kustomization.yaml', '**.md']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fleetops-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+      - run: python -m compileall -q app
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set image
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Build image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$IMAGE:$GITHUB_SHA" .
+      - name: Scan image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: '${{ steps.image.outputs.name }}:${{ github.sha }}'
+          format: table
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Push to GHCR
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+      - name: Update GitOps desired image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo 'Newer commit exists; skipping stale deployment.'
+            exit 0
+          fi
+          sed -i "s|newName: .*|newName: $IMAGE|;s|newTag: .*|newTag: '$GITHUB_SHA'|" k8s/kustomization.yaml
+          git add k8s/kustomization.yaml
+          git diff --cached --quiet && exit 0
+          git commit -m "Deploy $GITHUB_SHA"
+          git push origin HEAD:main

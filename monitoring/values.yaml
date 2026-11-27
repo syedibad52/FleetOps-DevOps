@@ -1,0 +1,19 @@
+# Use with prometheus-community/prometheus (not kube-prometheus-stack).
+# Discovery by Kubernetes service endpoint; each API replica is scraped.
+alertmanager:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
+server:
+  persistentVolume:
+    enabled: false
+extraScrapeConfigs: |
+  - job_name: fleetops
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names: [fleetops]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+        action: keep
+        regex: api;http

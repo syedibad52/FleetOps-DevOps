@@ -1,0 +1,26 @@
+services:
+  api:
+    build: .
+    image: fleetops:dev
+    ports: ['127.0.0.1:8000:8000']
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env first}
+    depends_on: [postgres, redis]
+  simulator:
+    build: .
+    image: fleetops:dev
+    command: ['python', '-m', 'app.simulator']
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env first}
+    depends_on: [postgres, redis]
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fleetops
+      POSTGRES_USER: fleetops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env first}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+volumes:
+  pgdata:
