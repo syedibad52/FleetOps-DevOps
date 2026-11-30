@@ -6,3 +6,22 @@ __pycache__/
 .venv/
 *.pem
 *.tfstate*
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+.terraform/
+inventory.ini
+
+# Generated files and backups
+dist/
+*.save
+*.save.*
+__pycache__/

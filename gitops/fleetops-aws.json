@@ -1,0 +1,41 @@
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {
+    "name": "fleetops",
+    "namespace": "argocd"
+  },
+  "spec": {
+    "destination": {
+      "namespace": "fleetops",
+      "server": "https://kubernetes.default.svc"
+    },
+    "ignoreDifferences": [
+      {
+        "group": "apps",
+        "jsonPointers": [
+          "/spec/replicas"
+        ],
+        "kind": "Deployment",
+        "name": "api",
+        "namespace": "fleetops"
+      }
+    ],
+    "project": "default",
+    "source": {
+      "path": "k8s-aws",
+      "repoURL": "https://github.com/syedibad52/FleetOps-DevOps.git",
+      "targetRevision": "main"
+    },
+    "syncPolicy": {
+      "automated": {
+        "prune": false,
+        "selfHeal": true
+      },
+      "syncOptions": [
+        "CreateNamespace=true",
+        "RespectIgnoreDifferences=true"
+      ]
+    }
+  }
+}

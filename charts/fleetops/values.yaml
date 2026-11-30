@@ -1,0 +1,11 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/syedibad52/fleetops-devops
+  tag: "888ef9f6674ef3f810bd12aa894f92b2156b1e85"
+  pullPolicy: IfNotPresent
+
+existingSecret: fleetops-secrets
+
+postgres:
+  appArmorUnconfined: false

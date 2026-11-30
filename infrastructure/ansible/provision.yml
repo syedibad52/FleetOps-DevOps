@@ -1,0 +1,65 @@
+---
+- name: Provision FleetOps Ubuntu Server
+  hosts: fleetops
+  become: true
+  gather_facts: true
+
+  vars:
+    k3s_version: "v1.37.2+k3s1"
+    allow_bootstrap: false
+
+  tasks:
+    - name: Check whether K3s is installed
+      ansible.builtin.stat:
+        path: /usr/local/bin/k3s
+      register: k3s_binary
+
+    - name: Prepare fresh server
+      when:
+        - allow_bootstrap | bool
+        - not k3s_binary.stat.exists
+        - not ansible_check_mode
+      block:
+        - name: Install required packages
+          ansible.builtin.apt:
+            name:
+              - curl
+              - git
+              - ca-certificates
+              - unzip
+              - jq
+              - python3
+            state: present
+            update_cache: true
+
+        - name: Download K3s installation script
+          ansible.builtin.get_url:
+            url: https://get.k3s.io
+            dest: /tmp/install-k3s.sh
+            mode: '0700'
+
+        - name: Install Kubernetes
+          ansible.builtin.command: /bin/sh /tmp/install-k3s.sh
+          environment:
+            INSTALL_K3S_VERSION: "{{ k3s_version }}"
+            INSTALL_K3S_EXEC: server
+          args:
+            creates: /usr/local/bin/k3s
+
+    - name: Verify existing Kubernetes service
+      ansible.builtin.command: systemctl is-active k3s
+      register: k3s_status
+      changed_when: false
+      when: k3s_binary.stat.exists
+
+    - name: Verify Kubernetes nodes
+      ansible.builtin.command: k3s kubectl get nodes
+      register: nodes
+      changed_when: false
+      when: k3s_binary.stat.exists
+
+    - name: Display Kubernetes status
+      ansible.builtin.debug:
+        var: nodes.stdout_lines
+      when:
+        - nodes.stdout_lines is defined
