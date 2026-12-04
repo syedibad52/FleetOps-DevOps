@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # Upgrade vulnerable operating system package
 RUN apt-get update && \
-    apt-get install -y --only-upgrade libzstd1 && \
+    apt-get install -y --only-upgrade libzstd1 libssl3t64 openssl openssl-provider-legacy && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv
